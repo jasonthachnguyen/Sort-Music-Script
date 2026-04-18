@@ -1,0 +1,53 @@
+#! /usr/bin/bash
+#READ METADATA OF THE MUSIC FILE
+#ORGANIZE IT IN A FELLOW PATH BASED ON THE METADATA
+
+#REQUIRES MEDIAINFO IN ORDER TO WORK PROPERLY
+#Uses the inform flag in order to grab specific metadata
+#It will usually be using the general category
+
+FILE="$@"
+TITLE=$(mediainfo --Inform="General;%Title%" "$FILE")
+ALBUM=$(mediainfo --Inform="General;%Album%" "$FILE")
+ARTIST=$(mediainfo --Inform="General;%Artist%" "$FILE")
+MUSICPATH=~/Music/"Music Library"
+FULLPATH="$MUSICPATH"/"$ARTIST"/"$ALBUM"
+SUCCESSMSG="Moved "$FILE" to "$FULLPATH""
+
+find_directories () {
+	#Only checks for an artist to output that an artist was found
+	if find "$MUSICPATH"/"$ARTIST" -type d &> /dev/null; then
+		echo Artist folder found
+	fi
+	#Does the actual checking to see if there is a proper directory
+	if find "$FULLPATH" -type d &> /dev/null; then
+		echo Album folder found
+		echo Moving to "$FULLPATH"
+		if mv "$FILE" "$FULLPATH"; then
+			echo $SUCCESSMSG
+		else
+			echo Error occured while trying to move file
+		fi
+	else 
+		echo No artist and album folder located
+		echo Attempting to make new directory for artist: "$ARTIST"
+		echo Attempting to make new directory for album: "$ALBUM"
+		if mkdir -p "$FULLPATH"; then
+			echo Artist and album folder created
+			if mv "$FILE" "$FULLPATH"; then
+				echo $SUCCESSMSG 
+			else
+				echo Error occured while trying to move file
+			fi
+		else
+			echo Error when making artist and album folder
+		fi	
+	fi
+}
+
+if [[ $@ != "" ]]; then
+	find_directories
+else
+	echo "Command failed: No audio file was given" 
+fi	
+
