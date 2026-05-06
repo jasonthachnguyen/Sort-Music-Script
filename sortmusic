@@ -1,10 +1,5 @@
 #! /usr/bin/bash
-#READ METADATA OF THE MUSIC FILE
-#ORGANIZE IT IN A FELLOW PATH BASED ON THE METADATA
-
 #REQUIRES MEDIAINFO IN ORDER TO WORK PROPERLY
-#Uses the inform flag in order to grab specific metadata
-#It will usually be using the general category
 
 FILE="$@"
 TITLE=$(mediainfo --Inform="General;%Title%" "$FILE")
@@ -14,35 +9,44 @@ MUSICPATH=~/Music/"Music Library"
 FULLPATH="$MUSICPATH"/"$ARTIST"/"$ALBUM"
 SUCCESSMSG="Moved "$FILE" to "$FULLPATH""
 
-find_directories () {
-	#Only checks for an artist to output that an artist was found
-	if find "$MUSICPATH"/"$ARTIST" -type d &> /dev/null; then
-		echo Artist folder found
+move_files () {
+	if mv "$FILE" "$FULLPATH"; then
+		echo "$SUCCESSMSG"
+	else
+		echo "Error occured while trying to move file"
 	fi
+}
+
+#Only checks for an artist - outputs that an artist was found
+check_for_artist () {
+	if find "$MUSICPATH"/"$ARTIST" -type d &> /dev/null; then
+		echo "Artist folder found"
+	else
+	    echo "No artist folder found"
+	fi
+}
+
+check_for_album () {
 	#Does the actual checking to see if there is a proper directory
 	if find "$FULLPATH" -type d &> /dev/null; then
-		echo Album folder found
-		echo Moving to "$FULLPATH"
-		if mv "$FILE" "$FULLPATH"; then
-			echo $SUCCESSMSG
-		else
-			echo Error occured while trying to move file
-		fi
+		echo "Album folder found"
+		echo "Moving to $FULLPATH"
+		move_files
 	else 
-		echo No artist and album folder located
-		echo Attempting to make new directory for artist: "$ARTIST"
-		echo Attempting to make new directory for album: "$ALBUM"
+		echo "No album folder located"
+		echo "Attempting to create missing directories"
 		if mkdir -p "$FULLPATH"; then
-			echo Artist and album folder created
-			if mv "$FILE" "$FULLPATH"; then
-				echo $SUCCESSMSG 
-			else
-				echo Error occured while trying to move file
-			fi
+			echo "Successfully created missing directories"
+			move_files
 		else
-			echo Error when making artist and album folder
+			echo "Error occured while attemping to create missing directories" 
 		fi	
 	fi
+}
+
+find_directories () {
+	check_for_artist
+	check_for_album
 }
 
 if [[ $@ != "" ]]; then
