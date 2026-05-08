@@ -1,13 +1,14 @@
 #! /usr/bin/bash
 
-main () {
-	FILE="$@"
+MUSICPATH=~/Music/"Music Library"
+
+sort_items () {
+	FILE=$1
 	TITLE=$(mediainfo --Inform="General;%Title%" "$FILE")
 	ALBUM=$(mediainfo --Inform="General;%Album%" "$FILE")
 	ARTIST=$(mediainfo --Inform="General;%Artist%" "$FILE")
-	MUSICPATH=~/Music/"Music Library"
 	FULLPATH="$MUSICPATH"/"$ARTIST"/""$ARTIST" - "$ALBUM""
-	SUCCESSMSG="Moved "$FILE" to "$FULLPATH""
+	SUCCESSMSG="Moved $FILE to "$FULLPATH""
 
 	#Move files to the final directory
 	move_files () {
@@ -57,9 +58,51 @@ main () {
 	fi	
 }
 
+check_file_type () {
+    FILE=$1
+    FILE_TYPE=$(file -ib "$FILE")
+    #Returning numbers instead of strings due to return limitations
+    if [[ "$FILE_TYPE" == *"audio"* ]]; then
+	return 0
+    elif [[ "$FILE_TYPE" == "inode/directory"* ]] then
+	return 1
+    else 
+	echo "$FILE is not a directory or audio file"
+	echo "Ignoring miscellaneous file"
+	return 2
+    fi
+}
+
 #Check to see if mediainfo is installed
 if command -v mediainfo &> /dev/null; then
-    main
+    #Loop through multiple user-provided arguments
+    for ARG in "$@"; 
+    do 
+	check_file_type "$ARG"
+
+	#0 is for audio files
+	if [[ $? -eq 0 ]]; then
+	    sort_items "$ARG"
+
+	#1 is for directories
+	elif [[ $? -eq 1 ]]; then
+	    for ITEM in "$ARG"/*;
+	    do
+		#Check file type of items within directory
+		check_file_type "$ITEM"
+		
+		#Only sort if file is an audio file
+		if [[ $? == 0 ]]; then
+			sort_items "$ITEM" 
+		fi
+	    done
+	
+	#2 is for misc files - ignored
+	elif [[ $? -eq 2 ]]; then
+	    echo "Misc file"
+	fi
+    done 
+
 else
     echo "This script requires mediainfo to work"
     echo "Please ensure that it is installed and run the script again"
