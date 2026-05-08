@@ -1,57 +1,66 @@
 #! /usr/bin/bash
-#REQUIRES MEDIAINFO IN ORDER TO WORK PROPERLY
 
-FILE="$@"
-TITLE=$(mediainfo --Inform="General;%Title%" "$FILE")
-ALBUM=$(mediainfo --Inform="General;%Album%" "$FILE")
-ARTIST=$(mediainfo --Inform="General;%Artist%" "$FILE")
-MUSICPATH=~/Music/"Music Library"
-FULLPATH="$MUSICPATH"/"$ARTIST"/"$ALBUM"
-SUCCESSMSG="Moved "$FILE" to "$FULLPATH""
+main () {
+	FILE="$@"
+	TITLE=$(mediainfo --Inform="General;%Title%" "$FILE")
+	ALBUM=$(mediainfo --Inform="General;%Album%" "$FILE")
+	ARTIST=$(mediainfo --Inform="General;%Artist%" "$FILE")
+	MUSICPATH=~/Music/"Music Library"
+	FULLPATH="$MUSICPATH"/"$ARTIST"/""$ARTIST" - "$ALBUM""
+	SUCCESSMSG="Moved "$FILE" to "$FULLPATH""
 
-move_files () {
-	if mv "$FILE" "$FULLPATH"; then
-		echo "$SUCCESSMSG"
-	else
-		echo "Error occured while trying to move file"
-	fi
-}
-
-#Only checks for an artist - outputs that an artist was found
-check_for_artist () {
-	if find "$MUSICPATH"/"$ARTIST" -type d &> /dev/null; then
-		echo "Artist folder found"
-	else
-	    echo "No artist folder found"
-	fi
-}
-
-check_for_album () {
-	#Does the actual checking to see if there is a proper directory
-	if find "$FULLPATH" -type d &> /dev/null; then
-		echo "Album folder found"
-		echo "Moving to $FULLPATH"
-		move_files
-	else 
-		echo "No album folder located"
-		echo "Attempting to create missing directories"
-		if mkdir -p "$FULLPATH"; then
-			echo "Successfully created missing directories"
-			move_files
+	#Move files to the final directory
+	move_files () {
+		if mv "$FILE" "$FULLPATH"; then
+			echo "$SUCCESSMSG"
 		else
-			echo "Error occured while attemping to create missing directories" 
-		fi	
-	fi
+			echo "Error occured while trying to move file"
+		fi
+	}
+
+	#Only checks for an artist - outputs that an artist was found
+	check_for_artist () {
+		if find "$MUSICPATH"/"$ARTIST" -type d &> /dev/null; then
+			echo "Artist folder found"
+		else
+		    echo "No artist folder found"
+		fi
+	}
+
+	#Does the actual checking to see if there is a proper directory
+	check_for_album () {
+		if find "$FULLPATH" -type d &> /dev/null; then
+			echo "Album folder found"
+			echo "Moving to $FULLPATH"
+			move_files
+		else 
+			echo "No album folder located"
+			echo "Attempting to create missing directories"
+			if mkdir -p "$FULLPATH"; then
+				echo "Successfully created missing directories"
+				move_files
+			else
+				echo "Error occured while attemping to create missing directories" 
+			fi	
+		fi
+	}
+
+	find_directories () {
+		check_for_artist
+		check_for_album
+	}
+
+	if [[ $@ != "" ]]; then
+		find_directories
+	else
+		echo "Command failed: No audio file was given" 
+	fi	
 }
 
-find_directories () {
-	check_for_artist
-	check_for_album
-}
-
-if [[ $@ != "" ]]; then
-	find_directories
+#Check to see if mediainfo is installed
+if command -v mediainfo &> /dev/null; then
+    main
 else
-	echo "Command failed: No audio file was given" 
-fi	
-
+    echo "This script requires mediainfo to work"
+    echo "Please ensure that it is installed and run the script again"
+fi
